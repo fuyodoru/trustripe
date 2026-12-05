@@ -1,4 +1,4 @@
-# TrustRail progress
+# Trustripe progress
 
 Updated 5 December 2026 after the final verification pass.
 

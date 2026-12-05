@@ -8,7 +8,7 @@ const cache=new Map<string,{expires:number;value:BankingResult}>();
 const timeout=12000;
 function headers(){return {...(process.env.OBP_ACCESS_TOKEN?{Authorization:`Bearer ${process.env.OBP_ACCESS_TOKEN}`} : {}),...(process.env.OBP_CONSENT_JWT?{'Consent-JWT':process.env.OBP_CONSENT_JWT}:{})};}
 export async function connectObp(){
-  const client=new Client({name:'trustrail',version:'0.1.0'},{capabilities:{}});
+  const client=new Client({name:'trustripe',version:'0.1.0'},{capabilities:{}});
   const transport=new StreamableHTTPClientTransport(new URL(process.env.OBP_MCP_URL||'https://apisandbox-mcp.openbankproject.com/mcp'),{requestInit:{headers:headers()},fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(timeout)})});
   try{await client.connect(transport);return client;}catch(e){await client.close().catch(()=>{});throw e;}
 }

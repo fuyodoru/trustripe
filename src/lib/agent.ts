@@ -25,7 +25,7 @@ export async function runAgent(input:{prompt:string;mandateToken:string;requestI
   const remaining=Math.max(0,record.claims.maxTotalMinor-record.spentMinor-record.reservedMinor);
   const tools=[
     {type:'function',function:{name:'search_catalogue',description:'Read the local product catalogue. Prices are integer euro cents.',parameters:{type:'object',properties:{},additionalProperties:false}}},
-    {type:'function',function:{name:'submit_purchase',description:'Submit one purchase through TrustRail. Security decisions cannot be overridden.',parameters:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{productId:{type:'string'},quantity:{type:'integer'}},required:['productId','quantity'],additionalProperties:false}}},required:['items'],additionalProperties:false}}},
+    {type:'function',function:{name:'submit_purchase',description:'Submit one purchase through Trustripe. Security decisions cannot be overridden.',parameters:{type:'object',properties:{items:{type:'array',items:{type:'object',properties:{productId:{type:'string'},quantity:{type:'integer'}},required:['productId','quantity'],additionalProperties:false}}},required:['items'],additionalProperties:false}}},
     {type:'function',function:{name:'read_transaction',description:'Read the result of your submitted transaction.',parameters:{type:'object',properties:{},additionalProperties:false}}},
   ];
   type Message={role:string;content?:string|null;tool_calls?:{id:string;type:string;function:{name:string;arguments:string}}[];tool_call_id?:string};

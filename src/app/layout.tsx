@@ -1,4 +1,4 @@
 import type { Metadata } from 'next';
 import './globals.css';
-export const metadata:Metadata={title:'TrustRail — Adaptive Payment Security',description:'Explainable payment security for people and their AI agents. Hackathon sandbox.'};
+export const metadata:Metadata={title:'Trustripe — Adaptive Payment Security',description:'Explainable payment security for people and their AI agents. Hackathon sandbox.'};
 export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>;}

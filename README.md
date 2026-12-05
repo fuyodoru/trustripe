@@ -1,4 +1,4 @@
-# Ahmet’s TrustRail prototype
+# Ahmet’s Trustripe prototype
 
 This branch adds a standalone Next.js prototype alongside the original FastAPI application. The original implementation is still available through `main.py` / `index.html`; its setup guide is preserved in [README_FASTAPI.md](README_FASTAPI.md).
 
@@ -7,8 +7,8 @@ This branch adds a standalone Next.js prototype alongside the original FastAPI a
 Requires **Node 22.13+** (Node 24 recommended).
 
 ```sh
-git clone --branch ahmet/agent-payments-prototype https://github.com/fuyodoru/trustripe.git trustrail-ahmet
-cd trustrail-ahmet
+git clone --branch ahmet/agent-payments-prototype https://github.com/fuyodoru/trustripe.git trustripe-ahmet
+cd trustripe-ahmet
 npm ci
 npm run setup
 npm run dev
@@ -36,7 +36,7 @@ The `main` branch continues to contain the original app. No merge is needed to e
 
 ---
 
-# TrustRail
+# Trustripe
 
 An adaptive payment security gateway for people and their AI shopping agents. Signed spending mandates establish authority; open banking context informs explainable risk; Stripe test-mode PaymentIntents execute permitted payments.
 
