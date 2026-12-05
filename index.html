@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Contextual Step-Up Auth — Hack the Transaction</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+    .container { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; }
+    .presets { grid-column: 1 / -1; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    button { background: #6366f1; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #4f46e5; }
+    button.secondary { background: #334155; }
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin-top: 12px; }
+    input, select { width: 100%; padding: 10px; margin-top: 4px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+    .ALLOW_FRICTIONLESS, .ALLOW_AFTER_STEP_UP { background: #065f46; color: #6ee7b7; }
+    .STEP_UP_REQUIRED { background: #92400e; color: #fcd34d; }
+    .HARD_BLOCK { background: #991b1b; color: #fca5a5; }
+    ul { padding-left: 20px; line-height: 1.6; color: #cbd5e1; }
+    .stepup-box { margin-top: 16px; padding: 16px; background: #78350f; border-radius: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card presets">
+      <strong>Demo Scenarios:</strong>
+      <button class="secondary" onclick="loadPreset('regular_coffee', 'Bar Luce Milan', 4.50, 'IT', false, 8.4)">1. Loyal Buyer (€4.50 Coffee)</button>
+      <button class="secondary" onclick="loadPreset('vip_traveler', 'Lufthansa', 1250.00, 'DE', false, 14.2)">2. False-Positive Rescue (€1,250 Flight Abroad)</button>
+      <button class="secondary" onclick="loadPreset('ato_attacker', 'CryptoFastExchange', 1420.00, 'RU', true, 0.8)">3. Account Takeover (Bot Drain)</button>
+    </div>
+
+    <!-- Left: Customer Checkout -->
+    <div class="card">
+      <h2>Merchant Checkout</h2>
+      <label>Customer OBP Profile</label>
+      <select id="persona">
+        <option value="regular_coffee">Giulia (Veteran Account - Coffee Routine)</option>
+        <option value="vip_traveler">Marco (Veteran Account - Traveling)</option>
+        <option value="ato_attacker">Compromised Session (New/Thin Profile)</option>
+      </select>
+
+      <label>Merchant Name</label>
+      <input id="merchant" value="Bar Luce Milan" onpaste="markPaste()" />
+
+      <label>Amount (EUR)</label>
+      <input id="amount" type="number" step="0.01" value="4.50" onpaste="markPaste()" />
+
+      <label>Session IP Country</label>
+      <input id="ip_country" value="IT" />
+
+      <div style="margin-top: 12px; font-size: 0.85rem; color: #94a3b8;">
+        Telemetry: <span id="telemetry_display">Human typing (8.4s), No Paste</span>
+      </div>
+
+      <button style="width: 100%; margin-top: 20px; font-size: 1rem;" onclick="submitCheckout(false)">Pay with Open Bank</button>
+
+      <div id="stepup_box" class="stepup-box">
+        <strong id="challenge_text"></strong>
+        <input id="challenge_input" placeholder="Enter merchant name..." style="margin-top: 8px;" />
+        <button style="margin-top: 10px; background: #d97706;" onclick="submitCheckout(true)">Verify & Complete Payment</button>
+      </div>
+    </div>
+
+    <!-- Right: Jury X-Ray Panel -->
+    <div class="card">
+      <h2>Contextual Risk Engine (Jury View)</h2>
+      <div id="result_area">
+        <p style="color: #94a3b8;">Click a scenario or submit payment to inspect OBP context + session risk scoring.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pasteDetected = false;
+    let checkoutSeconds = 8.4;
+
+    function markPaste() {
+      pasteDetected = true;
+      checkoutSeconds = 0.9;
+      updateTelemetryLabel();
+    }
+
+    function updateTelemetryLabel() {
+      document.getElementById("telemetry_display").innerText =
+        `${pasteDetected ? "Bot/Paste detected" : "Human cadence"} (${checkoutSeconds}s)`;
+    }
+
+    function loadPreset(persona, merchant, amount, ip, paste, secs) {
+      document.getElementById("persona").value = persona;
+      document.getElementById("merchant").value = merchant;
+      document.getElementById("amount").value = amount;
+      document.getElementById("ip_country").value = ip;
+      pasteDetected = paste;
+      checkoutSeconds = secs;
+      document.getElementById("stepup_box").style.display = "none";
+      updateTelemetryLabel();
+      submitCheckout(false);
+    }
+
+    async function submitCheckout(stepUpPassed) {
+      const payload = {
+        persona: document.getElementById("persona").value,
+        merchant: document.getElementById("merchant").value,
+        amount: parseFloat(document.getElementById("amount").value),
+        ip_country: document.getElementById("ip_country").value,
+        paste_detected: pasteDetected,
+        checkout_seconds: checkoutSeconds,
+        step_up_passed: stepUpPassed
+      };
+
+      const res = await fetch("/api/evaluate-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      const stepBox = document.getElementById("stepup_box");
+      if (data.decision === "STEP_UP_REQUIRED") {
+        stepBox.style.display = "block";
+        document.getElementById("challenge_text").innerText = data.challenge_prompt;
+      } else {
+        stepBox.style.display = "none";
+      }
+
+      document.getElementById("result_area").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="badge ${data.decision}">${data.decision.replaceAll("_", " ")}</span>
+          <span style="font-size: 1.5rem; font-weight: 800;">Risk Score: ${data.risk_score}/100</span>
+        </div>
+        <h4 style="margin-bottom:6px;">Risk & Context Signals:</h4>
+        <ul>${data.reasons.map(r => `<li>${r}</li>`).join("")}</ul>
+        <h4 style="margin-bottom:6px;">OBP Sandbox Telemetry:</h4>
+        <pre style="background:#0f172a; padding:12px; border-radius:8px; font-size:0.8rem; overflow:auto;">${JSON.stringify({
+          obp_live_auth: data.obp_context.obp_connected,
+          balance_eur: data.obp_context.balance,
+          account_tenure_days: data.obp_context.account_age_days,
+          settlement: data.settlement || "HELD_PENDING_VERIFICATION"
+        }, null, 2)}</pre>
+      `;
+    }
+  </script>
+</body>
+</html>
