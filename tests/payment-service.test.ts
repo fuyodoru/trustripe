@@ -1,0 +1,17 @@
+import { beforeEach,describe,expect,it,vi } from 'vitest';
+const mocks=vi.hoisted(()=>({create:vi.fn(),retrieve:vi.fn(),capture:vi.fn(),cancel:vi.fn()}));
+vi.mock('../src/lib/stripe.ts',()=>({getStripe:()=>({paymentIntents:mocks})}));
+import { paymentGateway } from '../src/lib/payment-service';
+import { database,storeCustomer,storePaymentMethod,storeSetup } from '../src/lib/database';
+import { priceCart } from '../src/lib/catalogue';
+import type { Transaction } from '../src/types';
+const tx:Transaction={transactionId:'tx_test',requestId:'request_test',requestHash:'hash',customerId:'customer_test',cart:priceCart([{productId:'grocery-box',quantity:1}]),actorType:'authorized_agent',authorityValid:true,authorityViolations:[],risk:{score:10,factors:[]},decision:'ALLOW',reasons:[],banking:null,bankingStatus:'fixture',mandateChecks:[],timeline:[],paymentMode:'not-created',createdAt:new Date().toISOString()};
+beforeEach(()=>{vi.clearAllMocks();process.env.STRIPE_SECRET_KEY='sk_test_fake_only_unit_test';database().exec('DELETE FROM customers');});
+describe('Stripe adapter',()=>{
+  it('handles off-session authentication required without bypassing it',async()=>{storeCustomer(tx.customerId,'cus_test');storeSetup(tx.customerId,'seti_test');storePaymentMethod(tx.customerId,'pm_test');mocks.create.mockRejectedValueOnce({code:'authentication_required',payment_intent:{id:'pi_auth',status:'requires_action',client_secret:'pi_auth_secret_test'}});const r=await paymentGateway.create(tx);expect(r).toMatchObject({id:'pi_auth',status:'requires_action',offSession:true,mode:'stripe-test'});expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({off_session:true,confirm:true}),expect.objectContaining({idempotencyKey:'trustrail:create:tx_test'}));});
+  it('preserves the actual requires_payment_method state on an off-session authentication error',async()=>{storeCustomer(tx.customerId,'cus_test');storeSetup(tx.customerId,'seti_test');storePaymentMethod(tx.customerId,'pm_test');mocks.create.mockRejectedValueOnce({code:'authentication_required',payment_intent:{id:'pi_auth',status:'requires_payment_method',client_secret:'pi_secret'}});expect((await paymentGateway.create(tx)).status).toBe('requires_payment_method');});
+  it('creates a manual capture intent and requests Stripe 3DS challenge for step-up',async()=>{mocks.create.mockResolvedValueOnce({id:'pi_hold',status:'requires_payment_method',client_secret:'secret'});await paymentGateway.create({...tx,actorType:'human_session',decision:'STEP_UP'});expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({amount:4500,capture_method:'manual',payment_method_options:{card:{request_three_d_secure:'challenge'}}}),expect.anything());});
+  it('returns an on-session payment when no saved method exists',async()=>{mocks.create.mockResolvedValueOnce({id:'pi_fallback',status:'requires_payment_method',client_secret:'secret'});expect((await paymentGateway.create(tx)).offSession).toBe(false);expect(mocks.create.mock.calls[0][0].off_session).toBeUndefined();});
+  it('labels simulated outcomes and never invents PaymentIntent IDs',async()=>{delete process.env.STRIPE_SECRET_KEY;const r=await paymentGateway.create(tx);expect(r).toEqual({status:'simulated_succeeded',mode:'simulation'});expect(mocks.create).not.toHaveBeenCalled();});
+  it('rejects live-mode secret keys before any Stripe call',async()=>{process.env.STRIPE_SECRET_KEY='sk_live_forbidden';await expect(paymentGateway.create(tx)).rejects.toThrow(/test-mode/);expect(mocks.create).not.toHaveBeenCalled();});
+});

@@ -1,0 +1,17 @@
+.DS_Store
+
+node_modules/
+.next/
+.env*
+!.env.example
+.data/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Generated framework declarations and original Python application
+next-env.d.ts
+__pycache__/
+*.py[cod]
+.venv/
+venv/

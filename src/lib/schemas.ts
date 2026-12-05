@@ -1,0 +1,5 @@
+import { z } from 'zod';
+import { merchantCategories, merchantIds } from './catalogue.ts';
+export const checkoutSchema = z.object({requestId:z.string().uuid(),items:z.array(z.object({productId:z.string().min(1).max(64),quantity:z.number().int().min(1).max(10)})).min(1).max(12),mandateToken:z.string().max(8000).optional(),agentId:z.string().min(1).max(100).optional(),telemetry:z.object({automated:z.boolean().optional(),locationAnomaly:z.boolean().optional()}).optional()}).strict();
+export const mandateSchema = z.object({approved:z.literal(true),agentId:z.string().min(1).max(100),maxTransactionMinor:z.number().int().min(1).max(100000),maxTotalMinor:z.number().int().min(1).max(200000),currency:z.literal('EUR'),allowedCategories:z.array(z.enum(merchantCategories)).min(1),allowedMerchantIds:z.array(z.enum(merchantIds)).min(1),allowSubscriptions:z.boolean().default(false),maxPurchases:z.number().int().min(1).max(20),expiresInMinutes:z.number().int().min(1).max(1440),minRemainingMinor:z.number().int().min(0).max(10000000).default(0)}).strict();
+export const transactionSchema=z.object({transactionId:z.string().uuid()}).strict();
