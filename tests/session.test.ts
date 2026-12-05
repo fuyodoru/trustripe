@@ -1,0 +1,10 @@
+import { beforeEach,expect,it,vi } from 'vitest';
+const jar=vi.hoisted(()=>new Map<string,string>());
+vi.mock('next/headers',()=>({cookies:async()=>({get:(key:string)=>jar.has(key)?{value:jar.get(key)}:undefined,set:(key:string,value:string)=>jar.set(key,value)})}));
+import { checkOrigin,establishSession,readSession,issueAgentCredential,verifyAgentCredential } from '../src/lib/session';
+beforeEach(()=>jar.clear());
+it('accepts same-origin localhost and 127.0.0.1 through Next URL normalization',()=>{expect(()=>checkOrigin(new Request('http://localhost:3000/api/session',{headers:{host:'127.0.0.1:3000',origin:'http://127.0.0.1:3000','sec-fetch-site':'same-origin'}}))).not.toThrow();});
+it('rejects foreign origins and cross-site browser mutations',()=>{expect(()=>checkOrigin(new Request('http://localhost:3000/api/session',{headers:{host:'localhost:3000',origin:'http://attacker.example','sec-fetch-site':'same-site'}}))).toThrow(/Cross-origin/);expect(()=>checkOrigin(new Request('http://localhost:3000/api/session',{headers:{'sec-fetch-site':'cross-site'}}))).toThrow();});
+it('establishes and reuses a signed customer session',async()=>{const s=await establishSession();expect(await readSession()).toEqual(s);expect(await establishSession()).toEqual(s);});
+it('rejects a forged customer session',async()=>{jar.set('trustrail_session','forged.token.value');expect(await readSession()).toBeNull();});
+it('verifies a separately signed bound agent identity',async()=>{const token=await issueAgentCredential('customer_1','agent_1');expect(await verifyAgentCredential(token)).toEqual({customerId:'customer_1',agentId:'agent_1'});expect(await verifyAgentCredential('bad')).toBeNull();});
