@@ -22,7 +22,11 @@ export function checkOrigin(req:Request){
   const expected=new URL(req.url);
   // Next can normalize its internal URL to localhost while the public Host is 127.0.0.1.
   // Compare to the actual request Host rather than accepting arbitrary forwarded origins.
-  const host=req.headers.get('host');if(host)expected.host=host;
+const host = req.headers.get('host');
+if (host) {
+  expected.port = '';
+  expected.host = host;
+}
   if(fetchSite==='cross-site'||(origin&&origin!==expected.origin))throw new Error('Cross-origin mutation rejected.');
 }
 export async function issueAgentCredential(customerId:string,agentId:string){return new SignJWT({customerId,agentId,purpose:'agent'}).setProtectedHeader({alg:'HS256'}).setIssuedAt().setIssuer('trustrail-session').setAudience('trustrail-agent').setExpirationTime('24h').sign(signingSecret('session'));}
