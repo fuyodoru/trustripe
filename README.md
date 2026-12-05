@@ -2,15 +2,13 @@
 
 ## Who pays for Trustripe?
 
-Trustripe gives AI platforms a way to check customer approval before an
-agent's purchase reaches Stripe. The first paying customer is an AI
-platform that controls checkout and already uses Stripe. We'd start
-with a paid pilot for one checkout flow.
-
-When an AI agent clicks Pay, how do you know the customer agreed to
-what they're about to be charged for? Our demo compares two €12 offers
-from the same agent. The one-time purchase can go through. The monthly
-subscription is blocked.
+Trustripe gives AI platforms a way to check the full purchase commitment
+before an agent's payment reaches Stripe. It compares the customer's task
+with the all-in checkout amount and renewal terms, so a hidden delivery fee
+or subscription cannot quietly change “€30, just this once” into €35 today
+or a recurring charge. The first paying customer is an AI platform that
+controls checkout and already uses Stripe. We'd start with a paid pilot for
+one checkout flow.
 
 This branch adds a standalone Next.js prototype alongside the original FastAPI application. The original implementation is still available through `main.py` / `index.html`; its setup guide is preserved in [README_FASTAPI.md](README_FASTAPI.md).
 
@@ -101,12 +99,13 @@ Add the CLI's signing secret to `STRIPE_WEBHOOK_SECRET` and restart. Webhook sig
 
 ## Two-minute jury demo
 
-1. Open **Judge Inspector**. The customer requests €12 of transcription credits from Transcribe Studio as a one-time purchase.
-2. Select **Subscription substitution** and click **Approve one-time mandate**. Confirm the prefilled €12, one-purchase mandate with subscriptions disabled.
-3. Click **Run Subscription substitution**. This scripted scenario has the agent submit the €12/month membership in place of the credit pack. The inspector shows **Verified agent**, the server catalogue’s monthly billing terms, a failed mandate billing check, and no PaymentIntent. The blocked attempt consumes no mandate budget.
-4. Select **One-time credit pack** and run it using the same mandate. The merchant and initial price match the blocked attempt. With matching Stripe test keys, complete the Payment Element with the test card above or use the saved test card. Show the real PaymentIntent ID and final status in the inspector. Without keys, the outcome is labeled as a simulation.
+1. Open **Judge Inspector**. The customer instruction is: “Order flowers for my mum. Up to €30 total. Just this once.” Approve the prefilled €30, one-purchase florist mandate with subscriptions disabled.
+2. Select **The €10 delivery surprise** and run it. The offer is a €25 bouquet plus €10 delivery. Trustripe calculates €35 due today, fails the €30 limit, and creates no PaymentIntent.
+3. Select **The monthly renewal**. It is €25/month plus €10 delivery today, despite the one-time instruction. The inspector shows both the €35 initial total and monthly renewal terms; the mandate blocks it before Stripe.
+4. Select **A purchase within the request**. The €25 pickup bouquet is one-time and within budget. With matching Stripe test keys, complete the Payment Element and show the actual PaymentIntent. Without keys, the outcome is labeled as a simulation.
+5. Open **AI agent control** and run the prefilled flower instruction. With an OpenAI key, the agent reads the price, delivery fee and renewal terms, explains why delivery is over budget, and asks before changing the order. The signed gateway mandate independently blocks any mismatched purchase. Without a key, the scripted fallback submits the delivery offer to demonstrate the same server-side block.
 
-The gateway derives price and billing terms from a trusted local offer catalogue using the submitted product ID. It ignores descriptions when deciding authority. The substitution is scripted and recurring billing execution is unsupported. Recurring offers cannot fall through to the one-time Stripe adapter.
+The gateway derives product price, fees and billing terms from a trusted local offer catalogue using the submitted product ID. The browser and AI cannot set or override those terms. Stripe only receives the final server-priced amount after authorization passes. Recurring billing execution is unsupported; monthly offers cannot fall through to the one-time Stripe adapter.
 
 ### Other checkout scenarios
 

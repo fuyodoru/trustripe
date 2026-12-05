@@ -10,7 +10,7 @@ export interface RiskAssessment {
   financialWarning?: string;
 }
 export type BillingInterval = 'month';
-export interface Cart { merchantId: string; category: string; currency: string; amountMinor: number; subscription: boolean; billingInterval?: BillingInterval; items: {productId: string; name: string; quantity: number; unitMinor: number}[] }
+export interface Cart { merchantId: string; category: string; currency: string; amountMinor: number; subscription: boolean; billingInterval?: BillingInterval; items: {productId: string; name: string; quantity: number; unitMinor: number}[]; fees?: {label:string;amountMinor:number}[] }
 export interface MandateClaims {
   iss: string; sub: string; aud: string; agentId: string; jti: string; iat: number; exp: number;
   maxTransactionMinor: number; maxTotalMinor: number; currency: string; allowedCategories: string[];
