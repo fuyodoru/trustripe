@@ -1,4 +1,4 @@
-# Ahmet’s Trustripe prototype
+# Trustripe prototype
 
 ## Who pays for Trustripe?
 
